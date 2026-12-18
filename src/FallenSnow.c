@@ -1106,7 +1106,7 @@ void doWinInfoInitialAdds() {
         }
 
         // No fallen snow when window is Chrome during startup.
-        if (windowIsEmptyChrome(winInfo->window)) {
+        if (isFallenChromeWindowEmpty(winInfo->window)) {
             winInfo++;
             continue;
         }
@@ -1127,59 +1127,63 @@ void doWinInfoInitialAdds() {
  * To fix, we wont pushFallenSnowItem() for that window until
  * the app actually provides (draws) any window data.
  */
-bool windowIsEmptyChrome(Window window) {
-    // 1 == Success, 0 is error.
+bool isFallenChromeWindowEmpty(Window window) {
+    // Window class determines if this is a chrome window.
     XClassHint classHints;
     if (!XGetClassHint(mGlobal.display, window, &classHints)) {
-        return false;
+        return false; // Not Chrome-like.
     }
-
     if (strcmp(classHints.res_class, "Google-chrome") != 0 &&
         strcmp(classHints.res_class, "Chromium") != 0) {
         XFree(classHints.res_class);
         XFree(classHints.res_name);
-        return false;
+        return false; // Not Chrome-like.
     }
     XFree(classHints.res_class);
     XFree(classHints.res_name);
 
-    // Bypass if transparent (matches background).
-    return windowIsEmpty(window);
+    // Is this chrome-like window empty/transparent.
+    return isFallenWindowEmpty(window);
 }
 
 /**
  * This method determines if a window is transparent to the user
  * to help with a Chrome / Chromium startup bug.
- * 
+ *
  * The window is transparent if a representative block of data
  * at a certain window position is all zeros.
  */
-bool windowIsEmpty(Window window) {
-    const int PIXEL_BYTE_WIDTH = 4;
-    const int PIXELS_HEIGHT = 3;
-
-    // Within Chrome's minimum window size.
-    // Use other than (0, 0).
-    const int XPOS = 5;
-    const int YPOS = 5;
-
-    // If there is no window, it's transparent.
-    XImage* windowImage = XGetImage(mGlobal.display, window,
-        XPOS, YPOS, PIXEL_BYTE_WIDTH, PIXELS_HEIGHT,
-        XAllPlanes(), ZPixmap);
-    if (!windowImage) {
+bool isFallenWindowEmpty(Window window) {
+    XWindowAttributes attributes;
+    if (!XGetWindowAttributes(mGlobal.display, window, &attributes)) {
+        printf("  return true - NOT A WINDOW.\n");
         return true;
+    }
+
+    // Enough to see titlebar+.
+    const int XPOS = 0;
+    const int PIXELS_WIDTH = attributes.width;
+    const int YPOS = 0;
+    const int PIXELS_HEIGHT = 20;
+
+    // If there is no window image, it's transparent.
+    XImage* windowImage = XGetImage(mGlobal.display, window,
+        XPOS, YPOS, PIXELS_WIDTH, PIXELS_HEIGHT, XAllPlanes(), ZPixmap);
+    if (!windowImage) {
+        printf("  return true - NO WINDOW IMAGE.\n");
+        return true; // Window is empty.
     }
 
     // If data is found, it's not transparent.
     bool result = true;
-    for (int i = 0; i < PIXEL_BYTE_WIDTH * PIXELS_HEIGHT; i++) {
-        const unsigned int DATA = *((windowImage->data) + i);
-        if (DATA) {
-            result = false;
-            break;
+    for (int y = 0; y < PIXELS_HEIGHT; y++) {
+        for (int x = 0; x < PIXELS_WIDTH; x++) {
+            if (XGetPixel(windowImage, x, y)) {
+                result = false; // Window content can be seen.
+            }
         }
     }
+
     XFree(windowImage);
     return result;
 }

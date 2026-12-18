@@ -116,8 +116,8 @@ extern "C" {
     void doAllFallenSnowWinInfoUpdates();
     void doWinInfoWSHides();
     void doWinInfoInitialAdds();
-    bool windowIsEmptyChrome(Window window);
-    bool windowIsEmpty(Window chromeWindow);
+    bool isFallenChromeWindowEmpty(Window window);
+    bool isFallenWindowEmpty(Window chromeWindow);
     void doWinInfoRemoves();
     void doWinInfoProgrammaticRemoves();
 

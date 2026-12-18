@@ -47,7 +47,7 @@ For Fedora systems:
 
 ## Basic development.
 
-    ./initconfigure && ./configure
+    ./initConfigure && ./configure
 
     make
 
@@ -59,7 +59,7 @@ For Fedora systems:
     ./bootstrap
 
 ### Tl;Dr
-    ./initconfigure && ./configure && make && sudo make install
+    ./initConfigure && ./configure && make && sudo make install
 
 ## Usage.
 
